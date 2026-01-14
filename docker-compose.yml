@@ -1,0 +1,40 @@
+version: "3.9"
+
+services:
+  db:
+    image: postgres:15
+    container_name: pl_mvp_db
+    environment:
+      POSTGRES_USER: pluser
+      POSTGRES_PASSWORD: plpass
+      POSTGRES_DB: plmvp
+    ports:
+      - "5432:5432"
+    volumes:
+      - plmvp_db_data:/var/lib/postgresql/data
+
+  backend:
+    build:
+      context: ./backend
+    container_name: pl_mvp_backend
+    environment:
+      DATABASE_URL: postgresql+psycopg://pluser:plpass@db:5432/plmvp
+      CORS_ORIGINS: http://localhost:3000
+    ports:
+      - "8000:8000"
+    depends_on:
+      - db
+
+  frontend:
+    build:
+      context: ./frontend
+    container_name: pl_mvp_frontend
+    environment:
+      NEXT_PUBLIC_API_BASE_URL: http://localhost:8000
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+
+volumes:
+  plmvp_db_data:

@@ -1,0 +1,19 @@
+[project]
+name = "pl-mvp-backend"
+version = "0.1.0"
+description = "P/L MVP backend"
+requires-python = ">=3.11"
+dependencies = [
+  "fastapi>=0.111",
+  "uvicorn[standard]>=0.30",
+  "pydantic>=2.7",
+  "sqlalchemy>=2.0",
+  "psycopg[binary]>=3.1",
+  "alembic>=1.13",
+  "pandas>=2.2",
+  "openpyxl>=3.1",
+  "python-multipart>=0.0.9",
+]
+
+[tool.uvicorn]
+factory = false
