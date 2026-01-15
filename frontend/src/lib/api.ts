@@ -44,3 +44,10 @@ export async function apiPostFile<T>(path: string, file: File): Promise<T> {
   }
   return response.json() as Promise<T>;
 }
+
+export async function apiDelete(path: string): Promise<void> {
+  const response = await fetch(`${API_BASE_URL}${path}`, { method: "DELETE" });
+  if (!response.ok) {
+    throw new Error(`Request failed: ${response.status}`);
+  }
+}

@@ -2,13 +2,14 @@
 
 import { useEffect, useState } from "react";
 
-import { apiGet, apiPostFile, apiPostJson } from "@/lib/api";
+import { apiDelete, apiGet, apiPostFile, apiPostJson, apiPut } from "@/lib/api";
 import type { Expense, ImportResult } from "@/lib/types";
 
 const CATEGORY_OPTIONS = ["General", "Ads", "Shipping", "Content Creator"];
 
 export default function ExpensesPage() {
   const [expenses, setExpenses] = useState<Expense[]>([]);
+  const [editingId, setEditingId] = useState<number | null>(null);
   const [form, setForm] = useState({
     date: "",
     category: "General",
@@ -39,15 +40,20 @@ export default function ExpensesPage() {
   async function submitExpense() {
     try {
       setError(null);
-      await apiPostJson<Expense>("/expenses", {
+      const payload = {
         date: form.date || null,
         category: form.category,
-        amount_pkr: Number(form.amount_pkr || 0),
+        amount_pkr: form.amount_pkr ? Number(form.amount_pkr) : 0,
         note: form.note || null,
         platform: form.platform || null,
         fx_rate: form.fx_rate ? Number(form.fx_rate) : null,
         amount_usd: form.amount_usd ? Number(form.amount_usd) : null
-      });
+      };
+      if (editingId) {
+        await apiPut<Expense>(`/expenses/${editingId}`, payload);
+      } else {
+        await apiPostJson<Expense>("/expenses", payload);
+      }
       setForm({
         date: "",
         category: "General",
@@ -57,9 +63,10 @@ export default function ExpensesPage() {
         fx_rate: "",
         amount_usd: ""
       });
+      setEditingId(null);
       await loadExpenses();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to add expense");
+      setError(err instanceof Error ? err.message : "Failed to save expense");
     }
   }
 
@@ -78,12 +85,35 @@ export default function ExpensesPage() {
     }
   }
 
+  function startEdit(expense: Expense) {
+    setEditingId(expense.id);
+    setForm({
+      date: expense.date || "",
+      category: expense.category,
+      amount_pkr: expense.amount_pkr ? String(expense.amount_pkr) : "",
+      note: expense.note || "",
+      platform: expense.platform || "",
+      fx_rate: expense.fx_rate ? String(expense.fx_rate) : "",
+      amount_usd: expense.amount_usd ? String(expense.amount_usd) : ""
+    });
+  }
+
+  async function removeExpense(id: number) {
+    try {
+      setError(null);
+      await apiDelete(`/expenses/${id}`);
+      await loadExpenses();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to delete expense");
+    }
+  }
+
   return (
     <main>
       <h1>Expenses</h1>
 
       <section style={{ marginBottom: "16px" }}>
-        <h2>Add Expense</h2>
+        <h2>{editingId ? "Edit Expense" : "Add Expense"}</h2>
         <div style={{ display: "grid", gap: "8px", maxWidth: "420px" }}>
           <input
             type="date"
@@ -126,8 +156,27 @@ export default function ExpensesPage() {
             onChange={(event) => setForm({ ...form, amount_usd: event.target.value })}
           />
           <button type="button" onClick={submitExpense}>
-            Add Expense
+            {editingId ? "Save Changes" : "Add Expense"}
           </button>
+          {editingId ? (
+            <button
+              type="button"
+              onClick={() => {
+                setEditingId(null);
+                setForm({
+                  date: "",
+                  category: "General",
+                  amount_pkr: "",
+                  note: "",
+                  platform: "",
+                  fx_rate: "",
+                  amount_usd: ""
+                });
+              }}
+            >
+              Cancel Edit
+            </button>
+          ) : null}
         </div>
       </section>
 
@@ -150,8 +199,11 @@ export default function ExpensesPage() {
             <th style={{ textAlign: "left" }}>Date</th>
             <th style={{ textAlign: "left" }}>Category</th>
             <th style={{ textAlign: "left" }}>Amount PKR</th>
+            <th style={{ textAlign: "left" }}>Amount USD</th>
+            <th style={{ textAlign: "left" }}>FX Rate</th>
             <th style={{ textAlign: "left" }}>Platform</th>
             <th style={{ textAlign: "left" }}>Note</th>
+            <th style={{ textAlign: "left" }}>Action</th>
           </tr>
         </thead>
         <tbody>
@@ -160,8 +212,22 @@ export default function ExpensesPage() {
               <td>{expense.date || ""}</td>
               <td>{expense.category}</td>
               <td>{expense.amount_pkr}</td>
+              <td>{expense.amount_usd ?? ""}</td>
+              <td>{expense.fx_rate ?? ""}</td>
               <td>{expense.platform || ""}</td>
               <td>{expense.note || ""}</td>
+              <td>
+                <button type="button" onClick={() => startEdit(expense)}>
+                  Edit
+                </button>
+                <button
+                  type="button"
+                  onClick={() => removeExpense(expense.id)}
+                  style={{ marginLeft: "8px" }}
+                >
+                  Delete
+                </button>
+              </td>
             </tr>
           ))}
         </tbody>
