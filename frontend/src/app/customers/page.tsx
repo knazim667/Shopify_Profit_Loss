@@ -23,9 +23,17 @@ export default function CustomersPage() {
     loadCustomers();
   }, []);
 
+  function exportCustomers() {
+    const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000";
+    window.open(`${baseUrl}/exports/customers?format=xlsx`, "_blank");
+  }
+
   return (
     <main>
       <h1>Customers</h1>
+      <button type="button" onClick={exportCustomers} style={{ marginBottom: "12px" }}>
+        Export Excel
+      </button>
       {error ? <p style={{ color: "#b00020" }}>{error}</p> : null}
       <table style={{ width: "100%", borderCollapse: "collapse" }}>
         <thead>

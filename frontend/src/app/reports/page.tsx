@@ -55,6 +55,15 @@ export default function ReportsPage() {
     loadReports();
   }, []);
 
+  function exportReport(format: "xlsx" | "pdf") {
+    const params = new URLSearchParams();
+    if (range.from) params.append("date_from", range.from);
+    if (range.to) params.append("date_to", range.to);
+    params.append("format", format);
+    const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000";
+    window.open(`${baseUrl}/exports/reports?${params.toString()}`, "_blank");
+  }
+
   return (
     <main>
       <h1>Reports</h1>
@@ -66,6 +75,12 @@ export default function ReportsPage() {
         />
         <button type="button" onClick={loadReports}>
           Run Reports
+        </button>
+        <button type="button" onClick={() => exportReport("xlsx")}>
+          Export Excel
+        </button>
+        <button type="button" onClick={() => exportReport("pdf")}>
+          Export PDF
         </button>
       </div>
 
