@@ -7,6 +7,11 @@ from app.core.db import get_db
 from app.crud.imports import create_import_log, list_import_logs
 from app.schemas.imports import ImportLogCreate, ImportLogOut, ImportResult
 from app.services.import_facebook_billing import import_facebook_billing
+from app.services.import_facebook_reconcile import (
+    import_facebook_invoice,
+    import_facebook_reconcile,
+    import_facebook_statement,
+)
 from app.services.import_postex_cpr import import_postex_cpr
 from app.services.import_shopify_orders import import_shopify_orders
 from app.services.import_shopify_products import import_shopify_products
@@ -145,6 +150,81 @@ def import_facebook_route(
         ImportLogCreate(
             source="facebook_billing",
             filename=file.filename,
+            success=True,
+            warnings="; ".join(result.warnings) if result.warnings else None,
+        ),
+    )
+    return result
+
+
+@router.post("/facebook-reconcile", response_model=ImportResult)
+def import_facebook_reconcile_route(
+    files: list[UploadFile] = File(...), db: Session = Depends(get_db)
+) -> ImportResult:
+    try:
+        contents = [f.file.read() for f in files]
+        result = import_facebook_reconcile(db, contents)
+    except Exception as exc:  # pragma: no cover - surface error to client
+        filename = ", ".join([f.filename or "" for f in files]) if files else None
+        _log_failure(db, "facebook_reconcile", filename, exc)
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    create_import_log(
+        db,
+        ImportLogCreate(
+            source="facebook_reconcile",
+            filename=", ".join([f.filename or "" for f in files]) if files else None,
+            success=True,
+            warnings="; ".join(result.warnings) if result.warnings else None,
+        ),
+    )
+    return result
+
+
+@router.post("/facebook-statement", response_model=ImportResult)
+def import_facebook_statement_route(
+    file: UploadFile = File(...), db: Session = Depends(get_db)
+) -> ImportResult:
+    try:
+        content = file.file.read()
+        result = import_facebook_statement(db, content, file.filename)
+    except Exception as exc:  # pragma: no cover - surface error to client
+        _log_failure(db, "facebook_statement", file.filename, exc)
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    create_import_log(
+        db,
+        ImportLogCreate(
+            source="facebook_statement",
+            filename=file.filename,
+            success=True,
+            warnings="; ".join(result.warnings) if result.warnings else None,
+        ),
+    )
+    return result
+
+
+@router.post("/facebook-invoice", response_model=ImportResult)
+def import_facebook_invoice_route(
+    files: list[UploadFile] = File(...), db: Session = Depends(get_db)
+) -> ImportResult:
+    try:
+        contents = [(f.file.read(), f.filename) for f in files]
+        result = ImportResult()
+        for content, filename in contents:
+            partial = import_facebook_invoice(db, content, filename)
+            result.inserted += partial.inserted
+            result.updated += partial.updated
+            result.skipped += partial.skipped
+            result.warnings.extend(partial.warnings)
+            result.unmatched.extend(partial.unmatched)
+    except Exception as exc:  # pragma: no cover - surface error to client
+        filename = ", ".join([f.filename or "" for f in files]) if files else None
+        _log_failure(db, "facebook_invoice", filename, exc)
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    create_import_log(
+        db,
+        ImportLogCreate(
+            source="facebook_invoice",
+            filename=", ".join([f.filename or "" for f in files]) if files else None,
             success=True,
             warnings="; ".join(result.warnings) if result.warnings else None,
         ),

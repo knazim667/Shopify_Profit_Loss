@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-import { apiDelete, apiGet, apiPostFile, apiPostJson, apiPut } from "@/lib/api";
+import { apiDelete, apiGet, apiPostFile, apiPostFiles, apiPostJson, apiPut } from "@/lib/api";
 import type { Expense, ImportResult } from "@/lib/types";
 
 const CATEGORY_OPTIONS = ["General", "Ads", "Shipping", "Content Creator"];
@@ -20,6 +20,7 @@ export default function ExpensesPage() {
     amount_usd: ""
   });
   const [file, setFile] = useState<File | null>(null);
+  const [facebookFiles, setFacebookFiles] = useState<File[]>([]);
   const [importResult, setImportResult] = useState<ImportResult | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -82,6 +83,21 @@ export default function ExpensesPage() {
       await loadExpenses();
     } catch (err) {
       setError(err instanceof Error ? err.message : "TikTok import failed");
+    }
+  }
+
+  async function importFacebookReconcile() {
+    if (!facebookFiles.length) {
+      setError("Select a statement PDF and invoice PDFs.");
+      return;
+    }
+    try {
+      setError(null);
+      const result = await apiPostFiles<ImportResult>("/imports/facebook-reconcile", facebookFiles);
+      setImportResult(result);
+      await loadExpenses();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Facebook reconcile failed");
     }
   }
 
@@ -192,6 +208,28 @@ export default function ExpensesPage() {
         {importResult ? <pre>{JSON.stringify(importResult, null, 2)}</pre> : null}
       </section>
 
+      <section style={{ marginBottom: "16px" }}>
+        <h2>Import Facebook PDF Reconcile</h2>
+        <p style={{ marginTop: 0, color: "#555" }}>
+          Upload 1 bank statement PDF + all Facebook invoice PDFs together.
+        </p>
+        <input
+          type="file"
+          multiple
+          onChange={(event) =>
+            setFacebookFiles(event.target.files ? Array.from(event.target.files) : [])
+          }
+        />
+        <button
+          type="button"
+          onClick={importFacebookReconcile}
+          style={{ marginLeft: "8px" }}
+        >
+          Import
+        </button>
+        {importResult ? <pre>{JSON.stringify(importResult, null, 2)}</pre> : null}
+      </section>
+
       {error ? <p style={{ color: "#b00020" }}>{error}</p> : null}
       <table style={{ width: "100%", borderCollapse: "collapse" }}>
         <thead>
@@ -199,6 +237,10 @@ export default function ExpensesPage() {
             <th style={{ textAlign: "left" }}>Date</th>
             <th style={{ textAlign: "left" }}>Category</th>
             <th style={{ textAlign: "left" }}>Amount PKR</th>
+            <th style={{ textAlign: "left" }}>Invoice PKR</th>
+            <th style={{ textAlign: "left" }}>Bank PKR</th>
+            <th style={{ textAlign: "left" }}>Adjustment</th>
+            <th style={{ textAlign: "left" }}>Reference</th>
             <th style={{ textAlign: "left" }}>Amount USD</th>
             <th style={{ textAlign: "left" }}>FX Rate</th>
             <th style={{ textAlign: "left" }}>Platform</th>
@@ -212,6 +254,10 @@ export default function ExpensesPage() {
               <td>{expense.date || ""}</td>
               <td>{expense.category}</td>
               <td>{expense.amount_pkr}</td>
+              <td>{expense.invoice_amount_pkr ?? ""}</td>
+              <td>{expense.bank_amount_pkr ?? ""}</td>
+              <td>{expense.adjustment_pkr ?? ""}</td>
+              <td>{expense.reference_id ?? ""}</td>
               <td>{expense.amount_usd ?? ""}</td>
               <td>{expense.fx_rate ?? ""}</td>
               <td>{expense.platform || ""}</td>

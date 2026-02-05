@@ -14,6 +14,7 @@ class PnLResponse(BaseModel):
     return_loss_pkr: float = 0
     expenses_total_pkr: float = 0
     expenses_by_category: dict[str, float] = {}
+    ads_by_platform: dict[str, float] = {}
     net_profit_pkr: float = 0
 
 

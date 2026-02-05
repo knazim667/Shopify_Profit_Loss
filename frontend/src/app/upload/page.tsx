@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 
 import FileUpload from "@/components/FileUpload";
-import { apiGet, apiPostFile } from "@/lib/api";
+import { apiGet, apiPostFile, apiPostFiles } from "@/lib/api";
 import type { ImportLog, ImportResult } from "@/lib/types";
 
 const SOURCES = [
@@ -11,12 +11,15 @@ const SOURCES = [
   { label: "Shopify Orders CSV", value: "/imports/shopify-orders" },
   { label: "PostEx CPR CSV", value: "/imports/postex-cpr" },
   { label: "TikTok Invoice XLSX", value: "/imports/tiktok-invoice" },
-  { label: "Facebook Billing CSV", value: "/imports/facebook-billing" }
+  { label: "Facebook Billing CSV", value: "/imports/facebook-billing" },
+  { label: "Facebook Statement PDF", value: "/imports/facebook-statement" },
+  { label: "Facebook Invoice PDF(s)", value: "/imports/facebook-invoice" },
+  { label: "Facebook PDF Reconcile (one-time)", value: "/imports/facebook-reconcile" }
 ];
 
 export default function UploadPage() {
   const [source, setSource] = useState(SOURCES[0].value);
-  const [file, setFile] = useState<File | null>(null);
+  const [files, setFiles] = useState<File[]>([]);
   const [result, setResult] = useState<ImportResult | null>(null);
   const [logs, setLogs] = useState<ImportLog[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -40,14 +43,17 @@ export default function UploadPage() {
   }, []);
 
   async function handleUpload() {
-    if (!file) {
+    if (!files.length) {
       setError("Select a file first.");
       return;
     }
     setError(null);
     setLoading(true);
     try {
-      const response = await apiPostFile<ImportResult>(source, file);
+      const response =
+        source === "/imports/facebook-reconcile" || source === "/imports/facebook-invoice"
+          ? await apiPostFiles<ImportResult>(source, files)
+          : await apiPostFile<ImportResult>(source, files[0]);
       setResult(response);
       await loadLogs();
     } catch (err) {
@@ -76,7 +82,28 @@ export default function UploadPage() {
           </select>
         </label>
 
-        <FileUpload label="File" onChange={setFile} />
+        <FileUpload
+          label="File"
+          multiple={
+            source === "/imports/facebook-reconcile" || source === "/imports/facebook-invoice"
+          }
+          onChange={(selected) => setFiles(selected ? Array.from(selected) : [])}
+        />
+        {source === "/imports/facebook-statement" ? (
+          <p style={{ margin: 0, color: "#555" }}>
+            Upload the SadaPay statement PDF once. Future invoice uploads will match it.
+          </p>
+        ) : null}
+        {source === "/imports/facebook-invoice" ? (
+          <p style={{ margin: 0, color: "#555" }}>
+            Upload one or more Facebook invoice PDFs. They will match the stored statement.
+          </p>
+        ) : null}
+        {source === "/imports/facebook-reconcile" ? (
+          <p style={{ margin: 0, color: "#555" }}>
+            Upload 1 bank statement PDF and all Facebook invoice PDFs together.
+          </p>
+        ) : null}
 
         <button type="button" onClick={handleUpload} disabled={loading}>
           {loading ? "Uploading..." : "Upload"}

@@ -66,8 +66,12 @@ export type Expense = {
   date?: string | null;
   category: string;
   amount_pkr: number;
+  invoice_amount_pkr?: number | null;
+  bank_amount_pkr?: number | null;
+  adjustment_pkr?: number | null;
   note?: string | null;
   platform?: string | null;
+  reference_id?: string | null;
   fx_rate?: number | null;
   amount_usd?: number | null;
 };
@@ -98,6 +102,7 @@ export type PnLResponse = {
   return_loss_pkr: number;
   expenses_total_pkr: number;
   expenses_by_category: Record<string, number>;
+  ads_by_platform: Record<string, number>;
   net_profit_pkr: number;
 };
 

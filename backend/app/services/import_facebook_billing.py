@@ -75,7 +75,8 @@ def import_facebook_billing(db: Session, file_obj: TextIOBase) -> ImportResult:
             date=_parse_date(date_raw).date() if _parse_date(date_raw) else None,
             category="Ads",
             amount_pkr=amount_pkr,
-            note="Facebook billing",
+            invoice_amount_pkr=amount_pkr,
+            note="Facebook billing (CSV)",
             platform="Facebook",
         )
         db.add(expense)

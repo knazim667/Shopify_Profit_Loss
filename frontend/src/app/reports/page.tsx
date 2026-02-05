@@ -130,7 +130,21 @@ export default function ReportsPage() {
                 <tbody>
                   {Object.entries(pnl.expenses_by_category).map(([category, amount]) => (
                     <tr key={category}>
-                      <td>{category}</td>
+                      <td>
+                        {category}
+                        {category === "Ads" && Object.keys(pnl.ads_by_platform || {}).length ? (
+                          <details style={{ marginTop: "6px" }}>
+                            <summary>View platforms</summary>
+                            <div style={{ marginTop: "6px" }}>
+                              {Object.entries(pnl.ads_by_platform).map(([platform, value]) => (
+                                <div key={platform}>
+                                  {platform}: {formatMoney(value)}
+                                </div>
+                              ))}
+                            </div>
+                          </details>
+                        ) : null}
+                      </td>
                       <td>{formatMoney(amount)}</td>
                     </tr>
                   ))}

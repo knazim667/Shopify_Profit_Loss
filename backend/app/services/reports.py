@@ -87,12 +87,16 @@ def get_pnl_report(db: Session, date_from: dt_date | None, date_to: dt_date | No
 
     expenses = _expense_query(db, date_from, date_to).all()
     expenses_by_category: dict[str, float] = defaultdict(float)
+    ads_by_platform: dict[str, float] = defaultdict(float)
     expenses_total = 0.0
     for expense in expenses:
         amount = float(expense.amount_pkr or 0)
         expenses_total += amount
         category = expense.category or "Uncategorized"
         expenses_by_category[category] += amount
+        if category == "Ads":
+            platform = expense.platform or "Other"
+            ads_by_platform[platform] += amount
 
     net_profit = sales - cogs_total - shipping_gst_deduction - return_loss - expenses_total
 
@@ -105,6 +109,7 @@ def get_pnl_report(db: Session, date_from: dt_date | None, date_to: dt_date | No
         return_loss_pkr=_round(return_loss),
         expenses_total_pkr=_round(expenses_total),
         expenses_by_category={k: _round(v) for k, v in expenses_by_category.items()},
+        ads_by_platform={k: _round(v) for k, v in ads_by_platform.items()},
         net_profit_pkr=_round(net_profit),
     )
 
